@@ -36,13 +36,13 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Cynobot-Android-debug.apk
+          cp app/build/outputs/apk/debug/Cynobot-debug.apk Cynobot.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Cynobot-Android-APK
-          path: Cynobot-Android-debug.apk
+          name: Cynobot-APK
+          path: Cynobot.apk
           retention-days: 30
 
       - name: Publish Latest APK to GitHub Release (on push to main or tag)
@@ -50,15 +50,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Cynobot Android {0}', github.ref_name) || 'Cynobot Android (Latest Build)' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Cynobot {0}', github.ref_name) || 'Cynobot (Latest Build)' }}
           body: |
             Automated Android APK build from commit `${{ github.sha }}`.
 
             ### How to install
-            1. Download **`Cynobot-Android-debug.apk`** below onto your Android phone or tablet.
-            2. Open the APK file and allow installation from unknown sources if prompted.
+            1. Download **`Cynobot.apk`** below onto your Android phone or tablet.
+            2. Open `Cynobot.apk` and allow installation from unknown sources if prompted.
             3. Open **Cynobot**, tap **Control → Settings**, paste your Google Gemini API key, and tap **Save Keys & Voice**.
-          files: Cynobot-Android-debug.apk
+          files: Cynobot.apk
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

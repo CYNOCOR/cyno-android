@@ -41,8 +41,8 @@ Tap **Control** in the top-right corner of the Chest screen (optional **Staff PI
 
 Every push to `main` automatically builds a fresh APK via **GitHub Actions** (`.github/workflows/build-apk.yml`):
 1. Open the [**Releases**](https://github.com/CYNOCOR/cyno-android/releases) tab (or the latest run in **Actions → Build Android APK**).
-2. Download **`Cynobot-Android-debug.apk`** onto your Android phone or tablet.
-3. Install the APK, open **Cynobot**, tap **Control → Settings**, paste your Gemini API key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey), and tap **Save Keys & Voice**.
+2. Download **`Cynobot.apk`** onto your Android phone or tablet.
+3. Install `Cynobot.apk`, open **Cynobot**, tap **Control → Settings**, paste your Gemini API key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey), and tap **Save Keys & Voice**.
 
 ---
 

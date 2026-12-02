@@ -134,13 +134,23 @@ fun ChestScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "CYNOBOT",
-                    color = palette.muted,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 4.sp
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AssetImage(
+                        assetPath = "data/media/cynocor-wolf-white.png",
+                        contentDescription = "Cynobot Logo",
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Text(
+                        text = "CYNOBOT",
+                        color = palette.muted,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 4.sp
+                    )
+                }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
