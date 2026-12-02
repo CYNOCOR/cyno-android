@@ -274,7 +274,7 @@
     let wantVoice = false, sawLive = false, reconnectTries = 0;
     let state = {}, chosenMic = '';
     // Standby hands-free wake-word stream ("Hey Cynox" / "Hey Cynobot").
-    let wakeEnabled = true, wakeWs = null, wakeNode = null, wakeSrc = null, wakeGain = null;
+    let wakeEnabled = !window.CynoAndroid, wakeWs = null, wakeNode = null, wakeSrc = null, wakeGain = null;
     let wakeRetryTimer = null, wakeStarting = false, wakeNeedGesture = false;
 
     // ---- Messages in plain words (never a raw error) ----
@@ -456,6 +456,10 @@
     }
     let sentLevel = false;
     setInterval(() => {
+      if (window.CynoAndroid) {
+        if (stage) stage.setLevel(window.__cynoAndroidLevel || 0);
+        return;
+      }
       const speaking = state.expression === 'SPEAKING';
       const read = speaking ? botMeter : micMeter;
       const v = pc && read ? read() : 0;
@@ -481,7 +485,7 @@
       const endedCleanly = s.session_end === 'idle' || s.session_end === 'single_turn';
       const noOnline = s.session_end === 'no_internet' || s.session_end === 'no_key' || s.session_end === 'quota_exhausted';
       const rotated = s.session_end === 'key_rotated';
-      if (st === 'OFFLINE' && (endedCleanly || noOnline)) wantVoice = false;
+      if (st === 'OFFLINE' && (endedCleanly || noOnline || window.CynoAndroid)) wantVoice = false;
       if (rotated && s.session_end !== prevEnd) {
         reconnectTries = 0;
         toast('Switching to backup API key…', 3000);
@@ -552,7 +556,8 @@
     function connectBus() {
       if (window.CynoAndroid) {
         window.__cynoReceiveState = (s) => { try { render(s); } catch (e) {} };
-        window.__cynoLevel = (v) => { try { if (stage && stage.setLevel) stage.setLevel(v); } catch (e) {} };
+        window.__cynoLevel = (v) => { window.__cynoAndroidLevel = Number(v) || 0; };
+        window.__cynoToast = (msg) => { try { toast(msg || '', 4500); } catch (e) {} };
         return;
       }
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';

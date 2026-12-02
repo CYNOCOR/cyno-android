@@ -87,12 +87,20 @@ fun PcChestWebViewScreen(
         state.botCaption,
         state.activeCard,
         state.settings.theme,
-        state.toastMessage
+        state.gamesConfig
     ) {
         if (!pageLoaded) return@LaunchedEffect
         val wv = webViewRef ?: return@LaunchedEffect
         val jsState = buildPcBusStateJson(state)
         wv.evaluateJavascript("window.__cynoReceiveState && window.__cynoReceiveState($jsState);", null)
+    }
+
+    // Forward Android toast messages cleanly into the Chest glass toast pill
+    LaunchedEffect(pageLoaded, state.toastMessage) {
+        if (!pageLoaded) return@LaunchedEffect
+        val msg = state.toastMessage ?: return@LaunchedEffect
+        val wv = webViewRef ?: return@LaunchedEffect
+        wv.evaluateJavascript("window.__cynoToast && window.__cynoToast(${JSONObject.quote(msg)});", null)
     }
 
     // Push live mic / speaker voice level into WebGL particles
@@ -245,20 +253,22 @@ private fun buildPcBusStateJson(state: CynoUiState): String {
         VoiceStatus.LISTENING, VoiceStatus.THINKING, VoiceStatus.SPEAKING -> "LIVE"
     }
     val expr = when (state.voiceStatus) {
-        VoiceStatus.SPEAKING -> "SPEAK"
-        VoiceStatus.THINKING -> "THINK"
-        VoiceStatus.LISTENING -> "LISTEN"
+        VoiceStatus.SPEAKING -> "SPEAKING"
+        VoiceStatus.THINKING -> "THINKING"
+        VoiceStatus.LISTENING -> "LISTENING"
         else -> "IDLE"
     }
     val obj = JSONObject().apply {
         put("voice_status", voiceStatusStr)
         put("expression", expr)
-        put("theme", if (state.settings.theme == ThemeMode.BLUE) "blue" else "red")
-        put("caption", state.botCaption)
-        put("user_caption", state.userCaption)
+        put("theme", if (state.settings.theme == ThemeMode.BLUE) "BLUE" else "RED")
+        put("last_spoken_text", state.botCaption)
+        put("user_text", state.userCaption)
         put("wake_status", "OFF")
+        put("wake_settings", JSONObject().put("enabled", false))
         put("chest_scene", "auto")
         put("mode", "online")
+        put("games_rev", state.gamesConfig.hashCode())
         if (state.activeCard != null) {
             put("card", knowledgeToCardJson(state.activeCard))
         } else {

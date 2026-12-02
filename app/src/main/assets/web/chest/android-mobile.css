@@ -72,6 +72,10 @@
   transform: scale(0.92);
 }
 
+body.games-open .android-ask-bar {
+  display: none !important;
+}
+
 @media (max-width: 720px) {
   .shell {
     padding: 14px 16px 16px !important;

@@ -7,19 +7,23 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -28,7 +32,6 @@ import com.cynocor.cynobot.ui.AppScreen
 import com.cynocor.cynobot.ui.CynoViewModel
 import com.cynocor.cynobot.ui.chest.PcChestWebViewScreen
 import com.cynocor.cynobot.ui.control.ControlScreen
-import com.cynocor.cynobot.ui.games.GamesHubScreen
 import com.cynocor.cynobot.ui.theme.CynobotTheme
 import com.cynocor.cynobot.ui.theme.EaseOutQuint
 
@@ -92,33 +95,28 @@ class MainActivity : ComponentActivity() {
             }
 
             CynobotTheme(mode = state.settings.theme) {
-                AnimatedContent(
-                    targetState = state.screen,
-                    transitionSpec = {
-                        (fadeIn(tween(240, easing = EaseOutQuint)) +
-                            scaleIn(initialScale = 0.985f, animationSpec = tween(260, easing = EaseOutQuint)))
-                            .togetherWith(fadeOut(tween(160)))
-                    },
-                    label = "screen_transition"
-                ) { screen ->
-                    when (screen) {
-                        AppScreen.CHEST -> PcChestWebViewScreen(
-                            state = state,
-                            vm = vm,
-                            onTapToTalk = { runWithMicPermission { vm.startVoiceSession() } },
-                            onEndSession = { vm.stopVoiceSession() },
-                            onSendText = { q -> runWithMicPermission { vm.sendTextQuestion(q) } },
-                            onOpenControl = { vm.openScreen(AppScreen.CONTROL) },
-                            onToggleFullScreen = { vm.updateSettings { it.copy(fullScreen = !it.fullScreen) } }
-                        )
+                BackHandler(enabled = state.screen == AppScreen.CONTROL) {
+                    vm.openScreen(AppScreen.CHEST)
+                }
 
-                        AppScreen.GAMES -> GamesHubScreen(
-                            state = state,
-                            vm = vm,
-                            onBackToChest = { vm.openScreen(AppScreen.CHEST) }
-                        )
+                // Keep the PC Chest WebView mounted so returning from Cyno Control is 0ms instant
+                Box(modifier = Modifier.fillMaxSize()) {
+                    PcChestWebViewScreen(
+                        state = state,
+                        vm = vm,
+                        onTapToTalk = { runWithMicPermission { vm.startVoiceSession() } },
+                        onEndSession = { vm.stopVoiceSession() },
+                        onSendText = { q -> runWithMicPermission { vm.sendTextQuestion(q) } },
+                        onOpenControl = { vm.openScreen(AppScreen.CONTROL) },
+                        onToggleFullScreen = { vm.updateSettings { it.copy(fullScreen = !it.fullScreen) } }
+                    )
 
-                        AppScreen.CONTROL -> ControlScreen(
+                    AnimatedVisibility(
+                        visible = state.screen == AppScreen.CONTROL,
+                        enter = fadeIn(tween(220, easing = EaseOutQuint)) + slideInVertically(tween(260, easing = EaseOutQuint)) { it / 10 },
+                        exit = fadeOut(tween(180)) + slideOutVertically(tween(200, easing = EaseOutQuint)) { it / 12 }
+                    ) {
+                        ControlScreen(
                             state = state,
                             vm = vm,
                             onRequestMicAndStartVoice = {
