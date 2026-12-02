@@ -1,0 +1,159 @@
+/* Mobile portrait optimization for Cynobot PC Chest UI inside Android WebView.
+   Preserves the exact 3D neuron brain, WebGL particles, neon glass look & all PC games. */
+
+.android-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.2s;
+}
+.android-ctrl-btn:active {
+  transform: scale(0.94);
+  background: rgba(255, 255, 255, 0.14);
+}
+.android-ctrl-btn.icon-only {
+  width: 30px;
+  padding: 0;
+}
+
+.android-ask-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(560px, 100%);
+  margin: 12px auto 0;
+  padding: 5px 5px 5px 15px;
+  border-radius: 999px;
+  background: rgba(var(--panel-rgb), 0.72);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+.android-ask-bar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.android-ask-bar input::placeholder {
+  color: var(--muted);
+}
+.android-ask-bar button {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--accent-rgb), 0.7);
+  background: rgba(var(--accent-rgb), 0.22);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.android-ask-bar button:active {
+  transform: scale(0.92);
+}
+
+@media (max-width: 720px) {
+  .shell {
+    padding: 14px 16px 16px !important;
+  }
+  .brand {
+    font-size: 11px !important;
+    letter-spacing: 0.24em !important;
+  }
+  .pills {
+    gap: 6px !important;
+  }
+  .pill {
+    height: 28px !important;
+    padding: 0 9px !important;
+    font-size: 11px !important;
+  }
+  .home, .talk {
+    gap: 12px !important;
+  }
+  .line {
+    font-size: clamp(24px, 7.2vw, 34px) !important;
+    line-height: 1.18 !important;
+  }
+  .sub {
+    font-size: 13.5px !important;
+  }
+  .talk-btn {
+    height: 54px !important;
+    padding: 0 28px !important;
+    font-size: 17px !important;
+    gap: 9px !important;
+  }
+  .talk-btn svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+  .chips {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 380px !important;
+  }
+  .chip {
+    height: 44px !important;
+    padding: 0 12px !important;
+    font-size: 13.5px !important;
+    justify-content: center !important;
+    gap: 7px !important;
+  }
+  .chip svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  .bottom {
+    margin-top: 10px !important;
+  }
+  .card-wrap {
+    padding: 0 12px !important;
+  }
+  .card {
+    max-width: 100% !important;
+    padding: 14px !important;
+    border-radius: 18px !important;
+  }
+  .card-body {
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  .card-media img {
+    max-height: 150px !important;
+  }
+  .you span {
+    font-size: 13px !important;
+    padding: 6px 14px !important;
+  }
+  /* Scale games overlay cleanly on portrait phones */
+  .g-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+  .g-tile {
+    padding: 14px !important;
+  }
+}

@@ -105,6 +105,7 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.RED,
     val staffPinEnabled: Boolean = false,
     val staffPin: String = "1234",
+    val fullScreen: Boolean = false,
     val crowd: CrowdSettings = CrowdSettings()
 )
 

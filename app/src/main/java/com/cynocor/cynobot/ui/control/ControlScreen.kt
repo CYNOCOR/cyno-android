@@ -1,47 +1,60 @@
 package com.cynocor.cynobot.ui.control
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,12 +64,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cynocor.cynobot.data.GEMINI_LIVE_MODELS
@@ -66,9 +80,23 @@ import com.cynocor.cynobot.data.ThemeMode
 import com.cynocor.cynobot.data.VoiceStatus
 import com.cynocor.cynobot.ui.CynoUiState
 import com.cynocor.cynobot.ui.CynoViewModel
-import com.cynocor.cynobot.ui.theme.LocalCynoPalette
+import com.cynocor.cynobot.ui.chest.AssetImage
+import com.cynocor.cynobot.ui.theme.AppleLight
+import com.cynocor.cynobot.ui.theme.EaseOutQuint
+import com.cynocor.cynobot.ui.theme.pressScale
 
-private val CONTROL_TABS = listOf("Overview", "Settings", "Crowd", "Knowledge", "Games", "Logs")
+private val CONTROL_TABS = listOf("Overview", "Settings", "Controls", "Knowledge", "Games", "Logs")
+
+private val AppleLightColorScheme = lightColorScheme(
+    primary = AppleLight.Accent,
+    onPrimary = Color.White,
+    background = AppleLight.Bg,
+    onBackground = AppleLight.Ink,
+    surface = AppleLight.Surface,
+    onSurface = AppleLight.Ink,
+    surfaceVariant = AppleLight.Fill,
+    onSurfaceVariant = AppleLight.Ink2
+)
 
 @Composable
 fun ControlScreen(
@@ -78,80 +106,146 @@ fun ControlScreen(
     onRequestMicAndMonitor: (Boolean) -> Unit,
     onBackToChest: () -> Unit
 ) {
-    val palette = LocalCynoPalette.current
     var selectedTab by remember { mutableIntStateOf(0) }
+    val isLive = state.voiceStatus != VoiceStatus.STANDBY && state.voiceStatus != VoiceStatus.ERROR
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(palette.bg1, palette.bg2, palette.bg3)))
-            .statusBarsPadding()
-    ) {
-        // Header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBackToChest) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to Chest", tint = palette.text)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Cyno Control", color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("Standalone Mobile Brain · ${state.settings.voice}", color = palette.muted, fontSize = 12.sp)
-            }
-            Surface(
-                onClick = onBackToChest,
-                shape = RoundedCornerShape(999.dp),
-                color = palette.accent.copy(alpha = 0.2f),
-                border = BorderStroke(1.dp, palette.accent)
-            ) {
-                Text(
-                    "Chest View",
-                    color = palette.text,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
-            }
-        }
-
-        // Tabs
-        ScrollableTabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = Color.Transparent,
-            contentColor = palette.accent,
-            edgePadding = 12.dp
-        ) {
-            CONTROL_TABS.forEachIndexed { idx, title ->
-                Tab(
-                    selected = selectedTab == idx,
-                    onClick = { selectedTab = idx },
-                    text = {
-                        Text(
-                            title,
-                            color = if (selectedTab == idx) palette.accent else palette.muted,
-                            fontWeight = if (selectedTab == idx) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                    }
-                )
-            }
-        }
-
-        // Tab Content
-        Box(
+    MaterialTheme(colorScheme = AppleLightColorScheme) {
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .background(AppleLight.Bg)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
         ) {
-            when (selectedTab) {
-                0 -> OverviewTab(state, vm, onRequestMicAndStartVoice)
-                1 -> SettingsTab(state, vm)
-                2 -> CrowdTab(state, vm, onRequestMicAndMonitor)
-                3 -> KnowledgeTab(state, vm)
-                4 -> GamesControlTab(state, vm)
-                5 -> LogsTab(state)
+            // ---- Apple-style White Top Bar (mirrors PC Cyno Control sidebar brand) ----
+            Surface(
+                color = AppleLight.Surface,
+                shadowElevation = 0.dp
+            ) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            AssetImage(
+                                assetPath = "data/media/cynocor-wolf-black.png",
+                                contentDescription = "Cyno Control",
+                                modifier = Modifier.size(26.dp)
+                            )
+                            Column {
+                                Text(
+                                    text = "Cyno Control",
+                                    color = AppleLight.Ink,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = (-0.2).sp
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isLive) AppleLight.Accent else AppleLight.Ink3)
+                                    )
+                                    Text(
+                                        text = when (state.voiceStatus) {
+                                            VoiceStatus.STANDBY -> "Standby · ${state.settings.voice}"
+                                            VoiceStatus.LISTENING -> "Listening · ${state.settings.voice}"
+                                            VoiceStatus.SPEAKING -> "Speaking · ${state.settings.voice}"
+                                            VoiceStatus.CONNECTING -> "Connecting…"
+                                            VoiceStatus.THINKING -> "Thinking…"
+                                            VoiceStatus.ERROR -> "Offline"
+                                        },
+                                        color = AppleLight.Ink2,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        // Pill "Chest" button
+                        Surface(
+                            onClick = onBackToChest,
+                            shape = RoundedCornerShape(999.dp),
+                            color = AppleLight.Accent,
+                            modifier = Modifier.pressScale(0.95f)
+                        ) {
+                            Text(
+                                text = "Chest",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+
+                    // ---- Clean Apple Pill Tab Strip ----
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        CONTROL_TABS.forEachIndexed { idx, title ->
+                            val active = selectedTab == idx
+                            Surface(
+                                onClick = { selectedTab = idx },
+                                shape = RoundedCornerShape(9.dp),
+                                color = if (active) AppleLight.FillStrong else Color.Transparent,
+                                modifier = Modifier.pressScale(0.96f)
+                            ) {
+                                Text(
+                                    text = title,
+                                    color = if (active) AppleLight.Ink else AppleLight.Ink2,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(thickness = 0.5.dp, color = AppleLight.Hairline)
+                }
+            }
+
+            // ---- Animated Tab Content ----
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = {
+                    (fadeIn(tween(220, easing = EaseOutQuint)) + slideInVertically(tween(240, easing = EaseOutQuint)) { 10 })
+                        .togetherWith(fadeOut(tween(140)))
+                },
+                modifier = Modifier.fillMaxSize(),
+                label = "control_tab"
+            ) { tab ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                ) {
+                    when (tab) {
+                        0 -> OverviewTab(state, vm, onRequestMicAndStartVoice, onBackToChest)
+                        1 -> SettingsTab(state, vm)
+                        2 -> ControlsTab(state, vm, onRequestMicAndMonitor)
+                        3 -> KnowledgeTab(state, vm)
+                        4 -> GamesControlTab(state, vm)
+                        5 -> LogsTab(state)
+                    }
+                }
             }
         }
     }
@@ -161,116 +255,188 @@ fun ControlScreen(
 private fun OverviewTab(
     state: CynoUiState,
     vm: CynoViewModel,
-    onStartVoice: () -> Unit
+    onStartVoice: () -> Unit,
+    onBackToChest: () -> Unit
 ) {
-    val palette = LocalCynoPalette.current
     val isLive = state.voiceStatus != VoiceStatus.STANDBY && state.voiceStatus != VoiceStatus.ERROR
+    val totalTurns = state.keyStatuses.sumOf { it.turnsToday }
+    val totalSessions = state.keyStatuses.sumOf { it.sessionsToday }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        ControlCard("Voice Brain Status") {
+        // ---- Apple Hero Card (matches control-overview.png) ----
+        AppleCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = when (state.voiceStatus) {
+                        VoiceStatus.STANDBY -> "Cyno is in standby"
+                        VoiceStatus.CONNECTING -> "Connecting to Gemini…"
+                        VoiceStatus.LISTENING -> "Cyno is listening"
+                        VoiceStatus.THINKING -> "Cyno is thinking"
+                        VoiceStatus.SPEAKING -> "Cyno is speaking"
+                        VoiceStatus.ERROR -> "Cyno is offline"
+                    },
+                    color = AppleLight.Ink,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.4).sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    text = if (state.keyStatuses.isEmpty())
+                        "Add a Gemini API key in Settings to start voice conversations."
+                    else
+                        "Tap Start Cyno or switch to Chest to talk with visitors.",
+                    color = AppleLight.Ink2,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ApplePrimaryButton(
+                        label = if (isLive) "Stop Cyno" else "Start Cyno",
+                        color = if (isLive) AppleLight.Red else AppleLight.Accent,
+                        onClick = { if (isLive) vm.stopVoiceSession() else onStartVoice() }
+                    )
+                    AppleSecondaryButton(label = "Open Chest", onClick = onBackToChest)
+                }
+            }
+        }
+
+        // ---- 2x2 Portrait Stat Tiles (matches PC 4-col tiles, mobile-scaled) ----
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column {
-                    Text(
-                        text = state.voiceStatus.name,
-                        color = palette.accent,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Voice: ${state.settings.voice} · ${state.knowledge.size} IIT facts",
-                        color = palette.muted,
-                        fontSize = 12.sp
-                    )
-                }
-                Button(
-                    onClick = { if (isLive) vm.stopVoiceSession() else onStartVoice() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isLive) Color(0xFFD93838) else palette.accent
-                    )
+                StatTile("Brain", state.voiceStatus.name.lowercase().replaceFirstChar { it.uppercase() }, state.settings.voice, Modifier.weight(1f))
+                StatTile("Turns today", "$totalTurns", "$totalSessions sessions", Modifier.weight(1f))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                StatTile("IIT Facts", "${state.knowledge.size}", if (state.assistant.strict) "Verified only" else "All active", Modifier.weight(1f))
+                StatTile("API Keys", "${state.keyStatuses.count { !it.onCooldown }}/${state.keyStatuses.size}", "Healthy keys", Modifier.weight(1f))
+            }
+        }
+
+        // ---- Live Conversation Card ----
+        if (state.userCaption.isNotBlank() || state.botCaption.isNotBlank()) {
+            SectionHeader("Live conversation")
+            AppleCard {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(if (isLive) "Stop Voice" else "Start Voice")
+                    if (state.userCaption.isNotBlank()) {
+                        Column {
+                            Text("Visitor", color = AppleLight.Ink2, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text(state.userCaption, color = AppleLight.Ink, fontSize = 14.sp)
+                        }
+                    }
+                    if (state.botCaption.isNotBlank()) {
+                        Column {
+                            Text("Cyno", color = AppleLight.Ink2, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text(state.botCaption, color = AppleLight.Ink, fontSize = 14.sp)
+                        }
+                    }
                 }
             }
         }
 
-        ControlCard("Chest Theme") {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ThemeChip("Cynobot Red", state.settings.theme == ThemeMode.RED) {
-                    vm.updateSettings { it.copy(theme = ThemeMode.RED) }
-                }
-                ThemeChip("Cynobot Blue", state.settings.theme == ThemeMode.BLUE) {
-                    vm.updateSettings { it.copy(theme = ThemeMode.BLUE) }
-                }
-            }
-        }
-
-        ControlCard("Gemini API Key Pool (${state.keyStatuses.size})") {
+        // ---- Services & Key Pool ----
+        SectionHeader("Services · Gemini Live")
+        AppleCard {
             if (state.keyStatuses.isEmpty()) {
-                Text(
-                    "No API key configured yet. Go to the Settings tab and paste your Google Gemini API key from aistudio.google.com/apikey.",
-                    color = Color(0xFFFFCC4D),
-                    fontSize = 13.sp
-                )
+                Row(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "No API keys saved yet. Open the Settings tab to add your Gemini API key.",
+                        color = AppleLight.Orange,
+                        fontSize = 13.sp
+                    )
+                }
             } else {
-                state.keyStatuses.forEach { k ->
+                state.keyStatuses.forEachIndexed { idx, k ->
+                    if (idx > 0) Hairline()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = (if (k.isPrimary) "Primary " else "Backup #${k.index} ") + k.hint,
-                                color = palette.text,
+                                text = "Key #${k.index + 1} ${k.hint}" + if (k.isPrimary) " · Primary" else "",
+                                color = AppleLight.Ink,
                                 fontSize = 14.sp,
-                                fontWeight = if (k.isActive) FontWeight.SemiBold else FontWeight.Normal
+                                fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Today: ${k.sessionsToday} sessions · ${k.turnsToday} turns",
-                                color = palette.muted,
-                                fontSize = 11.sp
+                                text = "${k.sessionsToday} sessions · ${k.turnsToday} turns today",
+                                color = AppleLight.Ink2,
+                                fontSize = 12.sp
                             )
                         }
-                        val statusText = when {
-                            k.onCooldown -> "Cooldown ${k.cooldownRemainingSecs}s"
-                            k.isActive -> "ACTIVE"
-                            else -> "Ready"
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            k.onCooldown -> AppleLight.Orange
+                                            k.isActive -> AppleLight.Accent
+                                            else -> AppleLight.Green
+                                        }
+                                    )
+                            )
+                            Text(
+                                text = when {
+                                    k.onCooldown -> "Cooldown ${k.cooldownRemainingSecs}s"
+                                    k.isActive -> "Active"
+                                    else -> "Ready"
+                                },
+                                color = AppleLight.Ink2,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
                         }
-                        Text(
-                            text = statusText,
-                            color = when {
-                                k.onCooldown -> Color(0xFFFFCC4D)
-                                k.isActive -> Color(0xFF4ADE80)
-                                else -> palette.muted
-                            },
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { vm.resetKeyCooldowns() }) {
-                    Text("Reset Key Cooldowns", color = palette.text)
+                Hairline()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    AppleSecondaryButton("Reset cooldowns") { vm.resetKeyCooldowns() }
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
 @Composable
 private fun SettingsTab(state: CynoUiState, vm: CynoViewModel) {
-    val palette = LocalCynoPalette.current
     var primaryKey by remember(state.settings.primaryApiKey) { mutableStateOf(state.settings.primaryApiKey) }
     var backupKeys by remember(state.settings.backupApiKeys) { mutableStateOf(state.settings.backupApiKeys.joinToString("\n")) }
     var showKeys by remember { mutableStateOf(false) }
@@ -287,36 +453,50 @@ private fun SettingsTab(state: CynoUiState, vm: CynoViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        ControlCard("Gemini API Keys (Auto-Failover)") {
-            OutlinedTextField(
-                value = primaryKey,
-                onValueChange = { primaryKey = it },
-                label = { Text("Primary Gemini API Key") },
-                singleLine = true,
-                visualTransformation = if (showKeys) VisualTransformation.None else PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = backupKeys,
-                onValueChange = { backupKeys = it },
-                label = { Text("Backup API Keys (one per line)") },
-                minLines = 2,
-                maxLines = 4,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = { showKeys = !showKeys }) {
-                    Text(if (showKeys) "Hide Key" else "Show Key", color = palette.muted)
+        Column {
+            Text("Settings", color = AppleLight.Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp)
+            Text("Saved locally on this device. Applied immediately.", color = AppleLight.Ink2, fontSize = 13.sp)
+        }
+
+        SectionHeader("Online · Gemini")
+        AppleCard {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column {
+                    Text("API key (Primary · Key #1)", color = AppleLight.Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text("Free from aistudio.google.com/apikey", color = AppleLight.Ink2, fontSize = 12.sp)
+                    Spacer(Modifier.height(6.dp))
+                    AppleInput(
+                        value = primaryKey,
+                        onValueChange = { primaryKey = it },
+                        placeholder = "Paste Gemini API key",
+                        password = !showKeys
+                    )
                 }
-                Button(
-                    onClick = {
+
+                Hairline()
+
+                Column {
+                    Text("Backup API keys (auto-failover)", color = AppleLight.Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text("One key per line — switches automatically on 429 quota", color = AppleLight.Ink2, fontSize = 12.sp)
+                    Spacer(Modifier.height(6.dp))
+                    AppleInput(
+                        value = backupKeys,
+                        onValueChange = { backupKeys = it },
+                        placeholder = "Paste backup key(s)",
+                        singleLine = false,
+                        minLines = 2
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AppleSecondaryButton(if (showKeys) "Hide" else "Show") { showKeys = !showKeys }
+                    ApplePrimaryButton("Save Keys & Voice") {
                         vm.updateSettings {
                             it.copy(
                                 primaryApiKey = primaryKey.trim(),
@@ -326,91 +506,111 @@ private fun SettingsTab(state: CynoUiState, vm: CynoViewModel) {
                             )
                         }
                         vm.showToast("API & Voice settings saved")
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent)
-                ) { Text("Save Keys & Voice") }
+                    }
+                }
             }
-        }
 
-        ControlCard("HD Voice (30 Google Gemini Voices)") {
-            val currentLabel = GEMINI_VOICES.firstOrNull { it.value == selectedVoice }?.label ?: selectedVoice
-            Box {
-                OutlinedButton(
-                    onClick = { voiceDropdown = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(currentLabel, color = palette.text)
-                }
-                DropdownMenu(
-                    expanded = voiceDropdown,
-                    onDismissRequest = { voiceDropdown = false },
-                    modifier = Modifier.background(palette.bg2)
-                ) {
-                    GEMINI_VOICES.forEach { v ->
-                        DropdownMenuItem(
-                            text = { Text(v.label, color = palette.text, fontSize = 13.sp) },
-                            onClick = {
-                                selectedVoice = v.value
-                                voiceDropdown = false
-                                vm.updateSettings { it.copy(voice = v.value) }
-                            }
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text("Gemini Live Model", color = palette.muted, fontSize = 12.sp)
-            OutlinedTextField(
-                value = model,
-                onValueChange = { model = it },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                GEMINI_LIVE_MODELS.forEachIndexed { i, m ->
-                    val short = when (i) {
-                        0 -> "3.1 Live"
-                        1 -> "2.5 Audio"
-                        else -> "2.0 Live"
-                    }
+            Hairline()
+
+            // Voice Picker Row
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Voice (30 Google HD Voices)", color = AppleLight.Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(6.dp))
+                val currentLabel = GEMINI_VOICES.firstOrNull { it.value == selectedVoice }?.label ?: selectedVoice
+                Box {
                     Surface(
-                        onClick = {
-                            model = m
-                            vm.updateSettings { it.copy(model = m) }
-                        },
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (model == m) palette.accent.copy(alpha = 0.28f) else palette.glass,
-                        border = BorderStroke(1.dp, palette.glassEdge)
+                        onClick = { voiceDropdown = true },
+                        shape = RoundedCornerShape(10.dp),
+                        color = AppleLight.Fill,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .pressScale(0.98f)
                     ) {
-                        Text(short, color = palette.text, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(currentLabel, color = AppleLight.Ink, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = AppleLight.Ink2)
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = voiceDropdown,
+                        onDismissRequest = { voiceDropdown = false },
+                        modifier = Modifier.background(AppleLight.Surface)
+                    ) {
+                        GEMINI_VOICES.forEach { v ->
+                            DropdownMenuItem(
+                                text = { Text(v.label, color = AppleLight.Ink, fontSize = 13.sp) },
+                                onClick = {
+                                    selectedVoice = v.value
+                                    voiceDropdown = false
+                                    vm.updateSettings { it.copy(voice = v.value) }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            Hairline()
+
+            // Model Row
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Model", color = AppleLight.Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                AppleInput(value = model, onValueChange = { model = it }, placeholder = GEMINI_LIVE_MODELS.first())
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GEMINI_LIVE_MODELS.forEachIndexed { i, m ->
+                        val short = when (i) {
+                            0 -> "3.1 Live"
+                            1 -> "2.5 Audio"
+                            else -> "2.0 Live"
+                        }
+                        val active = model == m
+                        Surface(
+                            onClick = {
+                                model = m
+                                vm.updateSettings { it.copy(model = m) }
+                            },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (active) AppleLight.Accent else AppleLight.Fill,
+                            modifier = Modifier.pressScale(0.95f)
+                        ) {
+                            Text(
+                                short,
+                                color = if (active) Color.White else AppleLight.Ink,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
-        ControlCard("Assistant Persona & Rules") {
-            OutlinedTextField(
-                value = greeting,
-                onValueChange = { greeting = it },
-                label = { Text("Welcome Greeting Prompt") },
-                minLines = 2,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = instructions,
-                onValueChange = { instructions = it },
-                label = { Text("Custom Team Instructions") },
-                minLines = 2,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            ToggleRow("Strict Verified Facts Only", strict) { strict = it }
-            ToggleRow("Keep Strictly On-Topic (IIT Only)", onTopic) { onTopic = it }
-            Spacer(Modifier.height(6.dp))
-            Button(
-                onClick = {
+        SectionHeader("Assistant · Persona & Rules")
+        AppleCard {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Welcome greeting prompt", color = AppleLight.Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                AppleInput(value = greeting, onValueChange = { greeting = it }, placeholder = "Greeting prompt", singleLine = false, minLines = 2)
+
+                Text("Custom team instructions", color = AppleLight.Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                AppleInput(value = instructions, onValueChange = { instructions = it }, placeholder = "Optional extra instructions", singleLine = false, minLines = 2)
+            }
+            Hairline()
+            AppleSwitchRow("Strict verified facts only", "Only answer using confirmed IIT facts", strict) { strict = it }
+            Hairline()
+            AppleSwitchRow("Stay strictly on-topic", "Keep replies focused on IIT & Cynobot", onTopic) { onTopic = it }
+            Hairline()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                ApplePrimaryButton("Save Assistant Rules") {
                     vm.updateAssistant(
                         state.assistant.copy(
                             greeting = greeting,
@@ -419,21 +619,19 @@ private fun SettingsTab(state: CynoUiState, vm: CynoViewModel) {
                             onTopic = onTopic
                         )
                     )
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = palette.accent),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Save Assistant Rules") }
+                }
+            }
         }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
 @Composable
-private fun CrowdTab(
+private fun ControlsTab(
     state: CynoUiState,
     vm: CynoViewModel,
     onRequestMicAndMonitor: (Boolean) -> Unit
 ) {
-    val palette = LocalCynoPalette.current
     val crowd = state.settings.crowd
     var pinInput by remember(state.settings.staffPin) { mutableStateOf(state.settings.staffPin) }
 
@@ -441,124 +639,164 @@ private fun CrowdTab(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        ControlCard("Live Mic Level vs. Crowd Gate") {
-            val levelNorm = (state.micLevel / 0.15f).coerceIn(0f, 1f)
-            val gateNorm = (crowd.rmsGate / 0.15f).coerceIn(0f, 1f)
-            val passesGate = state.micLevel >= crowd.rmsGate
+        Column {
+            Text("Controls", color = AppleLight.Ink, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp)
+            Text("Display, full screen, crowd noise filter and staff lock.", color = AppleLight.Ink2, fontSize = 13.sp)
+        }
 
+        SectionHeader("Display & Chest Screen")
+        AppleCard {
+            AppleSwitchRow(
+                title = "Full screen mode",
+                subtitle = "Hide Android status & navigation bars on the Chest screen",
+                checked = state.settings.fullScreen
+            ) { enabled ->
+                vm.updateSettings { it.copy(fullScreen = enabled) }
+            }
+            Hairline()
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = if (passesGate && state.micLevel > 0.002f) "Voice Detected (Above Gate)" else "Ambient Noise (Below Gate)",
-                    color = if (passesGate && state.micLevel > 0.002f) Color(0xFF4ADE80) else palette.muted,
-                    fontSize = 12.sp
-                )
-                OutlinedButton(
-                    onClick = { onRequestMicAndMonitor(!state.micMonitorActive) }
-                ) {
-                    Text(if (state.micMonitorActive) "Stop Meter" else "Test Mic", color = palette.text, fontSize = 12.sp)
+                Column {
+                    Text("Chest glow color", color = AppleLight.Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text("Neon Red or Blue theme", color = AppleLight.Ink2, fontSize = 12.sp)
+                }
+                // Apple-style segmented control
+                Surface(shape = RoundedCornerShape(9.dp), color = AppleLight.Fill) {
+                    Row(modifier = Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        SegmentPill("Red", state.settings.theme == ThemeMode.RED) {
+                            vm.updateSettings { it.copy(theme = ThemeMode.RED) }
+                        }
+                        SegmentPill("Blue", state.settings.theme == ThemeMode.BLUE) {
+                            vm.updateSettings { it.copy(theme = ThemeMode.BLUE) }
+                        }
+                    }
                 }
             }
+        }
 
-            Spacer(Modifier.height(8.dp))
+        SectionHeader("Crowd noise filter")
+        AppleCard {
+            Column(modifier = Modifier.padding(16.dp)) {
+                val levelNorm = (state.micLevel / 0.15f).coerceIn(0f, 1f)
+                val gateNorm = (crowd.rmsGate / 0.15f).coerceIn(0f, 1f)
+                val passesGate = state.micLevel >= crowd.rmsGate && state.micLevel > 0.002f
 
-            // Meter bar with gate threshold marker
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(18.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(palette.bg3)
-            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Live mic level vs. gate", color = AppleLight.Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            text = if (passesGate) "Voice passes gate" else "Ambient noise blocked",
+                            color = if (passesGate) AppleLight.Accent else AppleLight.Ink2,
+                            fontSize = 12.sp
+                        )
+                    }
+                    AppleSecondaryButton(if (state.micMonitorActive) "Stop meter" else "Test mic") {
+                        onRequestMicAndMonitor(!state.micMonitorActive)
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(levelNorm)
-                        .fillMaxHeight()
-                        .background(if (passesGate) Color(0xFF38BDF8) else palette.accent.copy(alpha = 0.6f))
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(gateNorm.coerceAtLeast(0.01f))
-                        .fillMaxHeight(),
-                    contentAlignment = Alignment.CenterEnd
+                        .fillMaxWidth()
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(AppleLight.Fill)
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(3.dp)
+                            .fillMaxWidth(levelNorm)
                             .fillMaxHeight()
-                            .background(Color.White)
+                            .background(if (passesGate) AppleLight.Accent else AppleLight.Ink3)
                     )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(gateNorm.coerceAtLeast(0.01f))
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.5.dp)
+                                .fillMaxHeight()
+                                .background(AppleLight.Ink)
+                        )
+                    }
                 }
+
+                Spacer(Modifier.height(12.dp))
+                Text("Crowd noise gate · ${(crowd.rmsGate * 1000).toInt()} mRMS", color = AppleLight.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Slider(
+                    value = crowd.rmsGate,
+                    onValueChange = { v -> vm.updateSettings { it.copy(crowd = it.crowd.copy(rmsGate = v)) } },
+                    valueRange = 0f..0.12f,
+                    colors = SliderDefaults.colors(thumbColor = AppleLight.Accent, activeTrackColor = AppleLight.Accent)
+                )
             }
-
-            Spacer(Modifier.height(10.dp))
-            Text("Crowd Noise Gate: ${(crowd.rmsGate * 1000).toInt()} mRMS", color = palette.text, fontSize = 13.sp)
-            Slider(
-                value = crowd.rmsGate,
-                onValueChange = { v ->
-                    vm.updateSettings { it.copy(crowd = it.crowd.copy(rmsGate = v)) }
-                },
-                valueRange = 0f..0.12f,
-                colors = SliderDefaults.colors(thumbColor = palette.accent, activeTrackColor = palette.accent)
-            )
-        }
-
-        ControlCard("Crowd Filtering & Idle Timeout") {
-            ToggleRow("Half-Duplex (Block Interruptions While Speaking)", crowd.halfDuplex) { v ->
+            Hairline()
+            AppleSwitchRow("Block interruptions while speaking", "Half-duplex mode for loud or echoey halls", crowd.halfDuplex) { v ->
                 vm.updateSettings { it.copy(crowd = it.crowd.copy(halfDuplex = v)) }
             }
-            ToggleRow("Crowd-Tuned Gemini VAD (Low Start Sensitivity)", crowd.crowdVad) { v ->
+            Hairline()
+            AppleSwitchRow("Crowd-tuned Gemini VAD", "Lower start sensitivity to ignore background chatter", crowd.crowdVad) { v ->
                 vm.updateSettings { it.copy(crowd = it.crowd.copy(crowdVad = v)) }
             }
-            Spacer(Modifier.height(8.dp))
-            Text("Standby Idle Timeout: ${crowd.idleTimeoutSecs}s", color = palette.text, fontSize = 13.sp)
-            Slider(
-                value = crowd.idleTimeoutSecs.toFloat(),
-                onValueChange = { v ->
-                    vm.updateSettings { it.copy(crowd = it.crowd.copy(idleTimeoutSecs = v.toInt())) }
-                },
-                valueRange = 10f..120f,
-                colors = SliderDefaults.colors(thumbColor = palette.accent, activeTrackColor = palette.accent)
-            )
+            Hairline()
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text("Standby idle timeout · ${crowd.idleTimeoutSecs}s", color = AppleLight.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Slider(
+                    value = crowd.idleTimeoutSecs.toFloat(),
+                    onValueChange = { v -> vm.updateSettings { it.copy(crowd = it.crowd.copy(idleTimeoutSecs = v.toInt())) } },
+                    valueRange = 10f..120f,
+                    colors = SliderDefaults.colors(thumbColor = AppleLight.Accent, activeTrackColor = AppleLight.Accent)
+                )
+            }
         }
 
-        ControlCard("Staff PIN Lock (For Cyno Control)") {
-            ToggleRow("Require PIN to open Cyno Control", state.settings.staffPinEnabled) { v ->
+        SectionHeader("Staff lock")
+        AppleCard {
+            AppleSwitchRow("Require PIN for Cyno Control", "Prevents visitors from opening Settings", state.settings.staffPinEnabled) { v ->
                 vm.updateSettings { it.copy(staffPinEnabled = v) }
             }
             if (state.settings.staffPinEnabled) {
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = pinInput,
-                        onValueChange = { pinInput = it },
-                        label = { Text("Staff PIN") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            if (pinInput.length >= 4) {
-                                vm.updateSettings { it.copy(staffPin = pinInput) }
-                                vm.showToast("Staff PIN updated")
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.accent)
-                    ) { Text("Save") }
+                Hairline()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        AppleInput(value = pinInput, onValueChange = { pinInput = it }, placeholder = "4+ digit PIN")
+                    }
+                    ApplePrimaryButton("Save PIN") {
+                        if (pinInput.length >= 4) {
+                            vm.updateSettings { it.copy(staffPin = pinInput) }
+                            vm.showToast("Staff PIN updated")
+                        }
+                    }
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
 @Composable
 private fun KnowledgeTab(state: CynoUiState, vm: CynoViewModel) {
-    val palette = LocalCynoPalette.current
     var search by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<KnowledgeEntry?>(null) }
 
@@ -570,20 +808,16 @@ private fun KnowledgeTab(state: CynoUiState, vm: CynoViewModel) {
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it },
-                placeholder = { Text("Search ${state.knowledge.size} IIT facts…") },
-                singleLine = true,
-                modifier = Modifier.weight(1f)
-            )
-            Button(
+            Box(modifier = Modifier.weight(1f)) {
+                AppleInput(value = search, onValueChange = { search = it }, placeholder = "Search ${state.knowledge.size} IIT facts…")
+            }
+            Surface(
                 onClick = {
                     editing = KnowledgeEntry(
                         id = "custom_${System.currentTimeMillis()}",
@@ -593,52 +827,49 @@ private fun KnowledgeTab(state: CynoUiState, vm: CynoViewModel) {
                         verified = true
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = palette.accent)
+                shape = RoundedCornerShape(10.dp),
+                color = AppleLight.Accent,
+                modifier = Modifier
+                    .size(44.dp)
+                    .pressScale(0.93f)
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Add")
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Add", tint = Color.White)
+                }
             }
         }
-
-        Spacer(Modifier.height(8.dp))
 
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(filtered, key = { it.id }) { item ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = palette.panel,
-                    border = BorderStroke(1.dp, palette.glassEdge),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                AppleCard {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = item.title,
-                                color = palette.text,
+                                color = AppleLight.Ink,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f)
                             )
-                            IconButton(onClick = { editing = item }) {
-                                Icon(Icons.Rounded.Edit, contentDescription = "Edit", tint = palette.accent)
+                            IconButton(onClick = { editing = item }, modifier = Modifier.size(34.dp)) {
+                                Icon(Icons.Rounded.Edit, contentDescription = "Edit", tint = AppleLight.Accent, modifier = Modifier.size(18.dp))
                             }
-                            IconButton(onClick = { vm.deleteKnowledgeEntry(item.id) }) {
-                                Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = Color(0xFFFF6B6B))
+                            IconButton(onClick = { vm.deleteKnowledgeEntry(item.id) }, modifier = Modifier.size(34.dp)) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = AppleLight.Red, modifier = Modifier.size(18.dp))
                             }
                         }
-                        Text(item.answer, color = palette.muted, fontSize = 12.sp, maxLines = 3)
+                        Text(item.answer, color = AppleLight.Ink2, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = { vm.resetKnowledgeDefaults() },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Restore Default IIT Knowledge Base", color = palette.text) }
+        AppleSecondaryButton("Restore default IIT facts", modifier = Modifier.fillMaxWidth()) {
+            vm.resetKnowledgeDefaults()
+        }
     }
 
     if (editing != null) {
@@ -651,15 +882,15 @@ private fun KnowledgeTab(state: CynoUiState, vm: CynoViewModel) {
 
         AlertDialog(
             onDismissRequest = { editing = null },
-            containerColor = palette.bg2,
-            title = { Text("Edit IIT Fact", color = palette.text) },
+            containerColor = AppleLight.Surface,
+            title = { Text("Edit IIT Fact", color = AppleLight.Ink, fontWeight = FontWeight.SemiBold) },
             text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true)
-                    OutlinedTextField(value = keywords, onValueChange = { keywords = it }, label = { Text("Keywords (comma-separated)") })
-                    OutlinedTextField(value = answer, onValueChange = { answer = it }, label = { Text("Answer") }, minLines = 3)
-                    OutlinedTextField(value = link, onValueChange = { link = it }, label = { Text("QR Link (optional)") }, singleLine = true)
-                    ToggleRow("Verified Fact", verified) { verified = it }
+                Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AppleInput(value = title, onValueChange = { title = it }, placeholder = "Title")
+                    AppleInput(value = keywords, onValueChange = { keywords = it }, placeholder = "Keywords (comma-separated)")
+                    AppleInput(value = answer, onValueChange = { answer = it }, placeholder = "Answer", singleLine = false, minLines = 3)
+                    AppleInput(value = link, onValueChange = { link = it }, placeholder = "QR Link (optional)")
+                    AppleSwitchRow("Verified fact", null, verified) { verified = it }
                 }
             },
             confirmButton = {
@@ -678,11 +909,11 @@ private fun KnowledgeTab(state: CynoUiState, vm: CynoViewModel) {
                             editing = null
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent)
+                    colors = ButtonDefaults.buttonColors(containerColor = AppleLight.Accent)
                 ) { Text("Save") }
             },
             dismissButton = {
-                TextButton(onClick = { editing = null }) { Text("Cancel", color = palette.muted) }
+                TextButton(onClick = { editing = null }) { Text("Cancel", color = AppleLight.Ink2) }
             }
         )
     }
@@ -690,117 +921,260 @@ private fun KnowledgeTab(state: CynoUiState, vm: CynoViewModel) {
 
 @Composable
 private fun GamesControlTab(state: CynoUiState, vm: CynoViewModel) {
-    val palette = LocalCynoPalette.current
     val g = state.gamesConfig
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        ControlCard("Chest Games Visibility") {
-            ToggleRow("Enable Games on Chest Screen", g.enabled) { vm.updateGamesConfig(g.copy(enabled = it)) }
-            ToggleRow("Word Chain (204k Dict)", g.wordchain) { vm.updateGamesConfig(g.copy(wordchain = it)) }
-            ToggleRow("Brain Riddles", g.riddles) { vm.updateGamesConfig(g.copy(riddles = it)) }
-            ToggleRow("Memory Match", g.memory) { vm.updateGamesConfig(g.copy(memory = it)) }
-            ToggleRow("Picture Puzzle", g.puzzle) { vm.updateGamesConfig(g.copy(puzzle = it)) }
-            ToggleRow("Find Your Degree Quiz", g.degree) { vm.updateGamesConfig(g.copy(degree = it)) }
-            ToggleRow("Cyno Run Arcade", g.runner) { vm.updateGamesConfig(g.copy(runner = it)) }
+        SectionHeader("Chest games")
+        AppleCard {
+            AppleSwitchRow("Enable games on Chest screen", null, g.enabled) { vm.updateGamesConfig(g.copy(enabled = it)) }
+            Hairline()
+            AppleSwitchRow("Word Chain (204k dict)", null, g.wordchain) { vm.updateGamesConfig(g.copy(wordchain = it)) }
+            Hairline()
+            AppleSwitchRow("Brain Riddles", null, g.riddles) { vm.updateGamesConfig(g.copy(riddles = it)) }
+            Hairline()
+            AppleSwitchRow("Memory Match", null, g.memory) { vm.updateGamesConfig(g.copy(memory = it)) }
+            Hairline()
+            AppleSwitchRow("Picture Puzzle", null, g.puzzle) { vm.updateGamesConfig(g.copy(puzzle = it)) }
+            Hairline()
+            AppleSwitchRow("Find Your Degree quiz", null, g.degree) { vm.updateGamesConfig(g.copy(degree = it)) }
+            Hairline()
+            AppleSwitchRow("Cyno Run arcade", null, g.runner) { vm.updateGamesConfig(g.copy(runner = it)) }
         }
 
-        ControlCard("Today's High Scores") {
-            state.highScores.forEach { (id, score) ->
+        SectionHeader("Today's high scores")
+        AppleCard {
+            state.highScores.entries.forEachIndexed { idx, (id, score) ->
+                if (idx > 0) Hairline()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 3.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(id.replaceFirstChar { it.uppercase() }, color = palette.text, fontSize = 14.sp)
-                    Text(if (score > 0) "$score" else "—", color = palette.accent, fontWeight = FontWeight.SemiBold)
+                    Text(id.replaceFirstChar { it.uppercase() }, color = AppleLight.Ink, fontSize = 14.sp)
+                    Text(if (score > 0) "$score" else "—", color = AppleLight.Accent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { vm.resetHighScores() }) {
-                Text("Reset Daily Scores", color = palette.text)
+            Hairline()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                AppleSecondaryButton("Reset daily scores") { vm.resetHighScores() }
             }
         }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
 @Composable
 private fun LogsTab(state: CynoUiState) {
-    val palette = LocalCynoPalette.current
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.panel)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        items(state.logs.reversed()) { log ->
-            val col = when (log.level) {
-                "ERROR" -> Color(0xFFFF6B6B)
-                "WARN" -> Color(0xFFFFCC4D)
-                else -> palette.text
+    AppleCard(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            items(state.logs.reversed()) { log ->
+                val col = when (log.level) {
+                    "ERROR" -> AppleLight.Red
+                    "WARN" -> AppleLight.Orange
+                    else -> AppleLight.Ink
+                }
+                Text(
+                    text = "[${log.timestamp}] ${log.level} · ${log.message}",
+                    color = col,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace
+                )
             }
-            Text(
-                text = "[${log.timestamp}] ${log.level}: ${log.message}",
-                color = col,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace
-            )
         }
     }
 }
 
+// ---------- Apple Design Language Reusable Components ----------
+
 @Composable
-private fun ControlCard(title: String, content: @Composable () -> Unit) {
-    val palette = LocalCynoPalette.current
+private fun SectionHeader(title: String) {
+    Text(
+        text = title,
+        color = AppleLight.Ink2,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 12.dp, bottom = 2.dp)
+    )
+}
+
+@Composable
+private fun AppleCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = palette.panel,
-        border = BorderStroke(1.dp, palette.glassEdge),
-        modifier = Modifier.fillMaxWidth()
+        shape = RoundedCornerShape(14.dp),
+        color = AppleLight.Surface,
+        border = BorderStroke(0.5.dp, AppleLight.Hairline),
+        shadowElevation = 1.dp,
+        modifier = modifier.fillMaxWidth()
     ) {
+        Column(content = content)
+    }
+}
+
+@Composable
+private fun Hairline() {
+    HorizontalDivider(
+        thickness = 0.5.dp,
+        color = AppleLight.Hairline,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+}
+
+@Composable
+private fun StatTile(label: String, value: String, note: String, modifier: Modifier = Modifier) {
+    AppleCard(modifier = modifier) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(title, color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(10.dp))
-            content()
+            Text(label, color = AppleLight.Ink2, fontSize = 12.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(value, color = AppleLight.Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(2.dp))
+            Text(note, color = AppleLight.Ink3, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    val palette = LocalCynoPalette.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+private fun ApplePrimaryButton(
+    label: String,
+    color: Color = AppleLight.Accent,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = color,
+        modifier = Modifier.pressScale(0.96f)
     ) {
-        Text(label, color = palette.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = palette.accent)
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
         )
     }
 }
 
 @Composable
-private fun ThemeChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val palette = LocalCynoPalette.current
+private fun AppleSecondaryButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(999.dp),
-        color = if (selected) palette.accent.copy(alpha = 0.28f) else palette.glass,
-        border = BorderStroke(1.dp, if (selected) palette.accent else palette.glassEdge)
+        shape = RoundedCornerShape(10.dp),
+        color = AppleLight.Fill,
+        modifier = modifier.pressScale(0.96f)
     ) {
-        Text(label, color = palette.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+        Text(
+            text = label,
+            color = AppleLight.Ink,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+        )
     }
+}
+
+@Composable
+private fun SegmentPill(label: String, active: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(7.dp),
+        color = if (active) AppleLight.Surface else Color.Transparent,
+        shadowElevation = if (active) 1.dp else 0.dp,
+        modifier = Modifier.pressScale(0.95f)
+    ) {
+        Text(
+            text = label,
+            color = if (active) AppleLight.Ink else AppleLight.Ink2,
+            fontSize = 12.sp,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun AppleSwitchRow(
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, color = AppleLight.Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, color = AppleLight.Ink2, fontSize = 12.sp, lineHeight = 16.sp)
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = AppleLight.Green,
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = AppleLight.FillStrong,
+                uncheckedBorderColor = Color.Transparent
+            )
+        )
+    }
+}
+
+@Composable
+private fun AppleInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    password: Boolean = false,
+    singleLine: Boolean = true,
+    minLines: Int = 1
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text(placeholder, color = AppleLight.Ink3, fontSize = 14.sp) },
+        singleLine = singleLine,
+        minLines = minLines,
+        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+        shape = RoundedCornerShape(10.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = AppleLight.Ink,
+            unfocusedTextColor = AppleLight.Ink,
+            focusedContainerColor = AppleLight.Fill,
+            unfocusedContainerColor = AppleLight.Fill,
+            focusedBorderColor = AppleLight.Accent,
+            unfocusedBorderColor = Color.Transparent,
+            cursorColor = AppleLight.Accent
+        ),
+        modifier = Modifier.fillMaxWidth()
+    )
 }

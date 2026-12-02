@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -53,7 +54,8 @@ fun GamesHubScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.radialGradient(listOf(palette.bg1, palette.bg2, palette.bg3), radius = 1200f))
-            .statusBarsPadding()
+            .then(if (state.settings.fullScreen) Modifier.padding(top = 10.dp) else Modifier.statusBarsPadding())
+            .navigationBarsPadding()
     ) {
         when (state.activeGameId) {
             "riddles" -> RiddlesGame(

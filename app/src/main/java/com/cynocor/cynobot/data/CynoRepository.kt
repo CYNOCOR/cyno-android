@@ -31,6 +31,7 @@ class CynoRepository(private val context: Context) {
             theme = if (themeStr == "BLUE") ThemeMode.BLUE else ThemeMode.RED,
             staffPinEnabled = prefs.getBoolean("staff_pin_enabled", false),
             staffPin = prefs.getString("staff_pin", "1234") ?: "1234",
+            fullScreen = prefs.getBoolean("full_screen", false),
             crowd = CrowdSettings(
                 rmsGate = prefs.getFloat("crowd_rms_gate", 0.015f),
                 halfDuplex = prefs.getBoolean("crowd_half_duplex", true),
@@ -49,6 +50,7 @@ class CynoRepository(private val context: Context) {
             .putString("theme", s.theme.name)
             .putBoolean("staff_pin_enabled", s.staffPinEnabled)
             .putString("staff_pin", s.staffPin)
+            .putBoolean("full_screen", s.fullScreen)
             .putFloat("crowd_rms_gate", s.crowd.rmsGate)
             .putBoolean("crowd_half_duplex", s.crowd.halfDuplex)
             .putBoolean("crowd_vad", s.crowd.crowdVad)
