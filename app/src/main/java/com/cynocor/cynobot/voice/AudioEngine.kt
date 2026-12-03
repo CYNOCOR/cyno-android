@@ -22,8 +22,9 @@ import kotlin.math.sqrt
 /**
  * Full-duplex Android audio engine for Cynobot:
  * - Captures 16 kHz 16-bit mono PCM with hardware AEC + NoiseSuppressor
- * - Computes live RMS level + enforces Crowd Noise Gate & optional Half-Duplex
- * - Plays back 24 kHz 16-bit mono PCM from Gemini Live HD Audio
+ * - Always streams continuous PCM (sending zeroed silence when gated/muted/half-duplex)
+ *   so Gemini Live's server-side VAD accurately detects both speech start and end-of-speech.
+ * - Plays back 24 kHz 16-bit mono PCM from Gemini Live HD Audio.
  */
 class AudioEngine(
     private val scope: CoroutineScope,
@@ -33,7 +34,7 @@ class AudioEngine(
     companion object {
         const val CAPTURE_RATE = 16000
         const val PLAYBACK_RATE = 24000
-        private const val CHUNK_SAMPLES = 1600 // 100 ms at 16 kHz
+        private const val CHUNK_SAMPLES = 640 // 40 ms at 16 kHz for snappy VAD
     }
 
     private var recordJob: Job? = null
@@ -43,12 +44,12 @@ class AudioEngine(
     private var aec: AcousticEchoCanceler? = null
     private var ns: NoiseSuppressor? = null
 
-    private val playbackQueue = LinkedBlockingQueue<ByteArray>(200)
+    private val playbackQueue = LinkedBlockingQueue<ByteArray>(250)
     private val isRecording = AtomicBoolean(false)
     private val isPlaying = AtomicBoolean(false)
 
-    @Volatile var rmsGate: Float = 0.015f
-    @Volatile var halfDuplex: Boolean = true
+    @Volatile var rmsGate: Float = 0.0f
+    @Volatile var halfDuplex: Boolean = false
     @Volatile var muted: Boolean = false
     @Volatile var botSpeaking: Boolean = false
 
@@ -61,17 +62,9 @@ class AudioEngine(
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(CHUNK_SAMPLES * 4)
 
-        val recorder = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-            CAPTURE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-            minBuf * 2
-        )
-        if (recorder.state != AudioRecord.STATE_INITIALIZED) {
-            recorder.release()
-            return
-        }
+        val recorder = createRecorder(MediaRecorder.AudioSource.VOICE_COMMUNICATION, minBuf * 2)
+            ?: createRecorder(MediaRecorder.AudioSource.MIC, minBuf * 2)
+            ?: return
 
         if (AcousticEchoCanceler.isAvailable()) {
             aec = AcousticEchoCanceler.create(recorder.audioSessionId)?.apply { enabled = true }
@@ -94,22 +87,47 @@ class AudioEngine(
                 val rms = computeRms(shortBuf, read)
                 onMicLevel(rms)
 
-                if (onPcmChunk == null || muted) continue
-                if (halfDuplex && botSpeaking) continue
+                if (onPcmChunk == null) continue
 
-                // Proximity RMS gate with 400ms hang-time so word endings aren't clipped
-                if (rms >= rmsGate) {
-                    gateHoldFrames = 4
-                } else if (gateHoldFrames > 0) {
-                    gateHoldFrames--
+                val blocked = muted || (halfDuplex && botSpeaking)
+                val gatePass = if (rmsGate <= 0.001f) {
+                    true
+                } else {
+                    if (rms >= rmsGate) {
+                        gateHoldFrames = 12 // ~480 ms hang-time so word endings aren't clipped
+                    } else if (gateHoldFrames > 0) {
+                        gateHoldFrames--
+                    }
+                    gateHoldFrames > 0
                 }
 
-                if (rmsGate <= 0.001f || gateHoldFrames > 0) {
-                    val bytes = ByteArray(read * 2)
+                // Always send continuous 16kHz PCM: real audio when open, zeroed silence when gated/muted.
+                // Never drop frames — Gemini Live VAD needs trailing silence frames to detect end-of-speech!
+                val bytes = ByteArray(read * 2)
+                if (!blocked && gatePass) {
                     ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(shortBuf, 0, read)
-                    onPcmChunk(bytes)
                 }
+                onPcmChunk(bytes)
             }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun createRecorder(source: Int, bufferBytes: Int): AudioRecord? {
+        return try {
+            val r = AudioRecord(
+                source,
+                CAPTURE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                bufferBytes
+            )
+            if (r.state == AudioRecord.STATE_INITIALIZED) r else {
+                r.release()
+                null
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 

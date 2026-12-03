@@ -33,10 +33,10 @@ class CynoRepository(private val context: Context) {
             staffPin = prefs.getString("staff_pin", "1234") ?: "1234",
             fullScreen = prefs.getBoolean("full_screen", false),
             crowd = CrowdSettings(
-                rmsGate = prefs.getFloat("crowd_rms_gate", 0.015f),
-                halfDuplex = prefs.getBoolean("crowd_half_duplex", true),
-                crowdVad = prefs.getBoolean("crowd_vad", true),
-                idleTimeoutSecs = prefs.getInt("crowd_idle_secs", 25)
+                rmsGate = prefs.getFloat("crowd_rms_gate_v2", 0.0f),
+                halfDuplex = prefs.getBoolean("crowd_half_duplex_v2", false),
+                crowdVad = prefs.getBoolean("crowd_vad_v2", false),
+                idleTimeoutSecs = prefs.getInt("crowd_idle_secs", 35)
             )
         )
     }
@@ -51,9 +51,9 @@ class CynoRepository(private val context: Context) {
             .putBoolean("staff_pin_enabled", s.staffPinEnabled)
             .putString("staff_pin", s.staffPin)
             .putBoolean("full_screen", s.fullScreen)
-            .putFloat("crowd_rms_gate", s.crowd.rmsGate)
-            .putBoolean("crowd_half_duplex", s.crowd.halfDuplex)
-            .putBoolean("crowd_vad", s.crowd.crowdVad)
+            .putFloat("crowd_rms_gate_v2", s.crowd.rmsGate)
+            .putBoolean("crowd_half_duplex_v2", s.crowd.halfDuplex)
+            .putBoolean("crowd_vad_v2", s.crowd.crowdVad)
             .putInt("crowd_idle_secs", s.crowd.idleTimeoutSecs)
             .apply()
     }

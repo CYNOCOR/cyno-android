@@ -80,10 +80,10 @@ data class GamesConfig(
 )
 
 data class CrowdSettings(
-    val rmsGate: Float = 0.015f,       // 0.0 to 0.15 normalized RMS threshold
-    val halfDuplex: Boolean = true,    // Block mic while Cynobot is speaking
-    val crowdVad: Boolean = true,      // Gemini START_SENSITIVITY_LOW / END_SENSITIVITY_HIGH
-    val idleTimeoutSecs: Int = 25
+    val rmsGate: Float = 0.0f,         // 0.0 (off by default on phone) to 0.12 normalized RMS threshold
+    val halfDuplex: Boolean = false,   // Optional: block mic while Cynobot is speaking (for echoey halls)
+    val crowdVad: Boolean = false,     // Optional: Gemini START_SENSITIVITY_LOW for noisy crowds
+    val idleTimeoutSecs: Int = 35
 )
 
 enum class ThemeMode { RED, BLUE }
